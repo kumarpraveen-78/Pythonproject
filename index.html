@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcademicHub — Student Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for crisp academic icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom smooth transitions and subtle scrollbar */
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-600/20">
+                        <i class="fa-solid fa-graduation-cap text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-900 leading-tight">AcademicHub</h1>
+                        <p id="institute-name-display" class="text-xs text-slate-500 font-medium">Student Record & Analytics Portal</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Desktop) -->
+                <nav class="hidden md:flex items-center space-x-2 bg-slate-100 p-1 rounded-xl">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm">
+                        <i class="fa-solid fa-chart-pie mr-2"></i>Dashboard & Stats
+                    </button>
+                    <button onclick="switchTab('directory')" id="nav-directory" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-users mr-2"></i>Student Records
+                    </button>
+                    <button onclick="switchTab('add-student')" id="nav-add-student" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-user-plus mr-2"></i>Add Student
+                    </button>
+                </nav>
+
+                <!-- Data Controls -->
+                <div class="flex items-center gap-2">
+                    <!-- Institute Name Badge -->
+                    <div id="institute-header-name" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg flex items-center gap-1.5" title="Institute name">
+                        <i class="fa-solid fa-building-columns"></i>
+                        <span id="institute-header-name-text" class="hidden sm:inline">Institute</span>
+                    </div>
+                    <!-- Institute Login Button / Session -->
+                    <button id="institute-login-btn" onclick="openTeacherLoginModal()" title="Institute Login" class="px-3 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-school"></i>
+                        <span class="hidden sm:inline">Institute Login</span>
+                    </button>
+                    <button id="institute-logout-btn" onclick="logoutInstitute()" title="Logout" class="hidden px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden sm:inline">Logout</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Navigation Tabs -->
+            <div class="flex md:hidden border-t border-slate-100 py-2 gap-1 overflow-x-auto">
+                <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-brand-50 text-brand-600 whitespace-nowrap">
+                    <i class="fa-solid fa-chart-pie mr-1.5"></i>Dashboard
+                </button>
+                <button onclick="switchTab('directory')" id="mob-nav-directory" class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 whitespace-nowrap">
+                    <i class="fa-solid fa-users mr-1.5"></i>Records
+                </button>
+                <button onclick="switchTab('add-student')" id="mob-nav-add-student" class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 whitespace-nowrap">
+                    <i class="fa-solid fa-user-plus mr-1.5"></i>Add Student
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: DASHBOARD & CLASS STATISTICS (static, rank, top)   -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-8">
+            <!-- Summary Metrics Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- Total Students -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Students</span>
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                            <i class="fa-solid fa-user-graduate text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 id="stat-total-students" class="text-2xl font-bold text-slate-900">0</h3>
+                        <p class="text-xs text-slate-500 mt-1">Active enrolled records</p>
+                    </div>
+                </div>
+
+                <!-- Top Student -->
+                <div class="bg-gradient-to-br from-brand-600 to-indigo-700 p-5 rounded-2xl shadow-md text-white flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Top Performer</span>
+                        <div class="w-8 h-8 rounded-lg bg-white/15 text-amber-300 flex items-center justify-center">
+                            <i class="fa-solid fa-trophy text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 id="stat-top-student" class="text-lg font-bold truncate" title="None">—</h3>
+                        <p id="stat-top-score" class="text-xs text-indigo-100 mt-1 font-medium">0 Total Marks</p>
+                    </div>
+                </div>
+
+                <!-- Highest Score -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Highest Total</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-trend-up text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 id="stat-highest" class="text-2xl font-bold text-emerald-600">0</h3>
+                        <p class="text-xs text-slate-500 mt-1">Peak cumulative score</p>
+                    </div>
+                </div>
+
+                <!-- Lowest Score -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lowest Total</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-trend-down text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 id="stat-lowest" class="text-2xl font-bold text-amber-600">0</h3>
+                        <p class="text-xs text-slate-500 mt-1">Minimum cumulative score</p>
+                    </div>
+                </div>
+
+                <!-- Class Average -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Class Average</span>
+                        <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+                            <i class="fa-solid fa-calculator text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 id="stat-average" class="text-2xl font-bold text-slate-900">0.0</h3>
+                        <p class="text-xs text-slate-500 mt-1">Mean total per student</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Offered Courses & Quick Actions Bar -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-brand-600"></i>
+                        Courses Offered (<span id="courses-count">0</span>)
+                    </h2>
+                    <div id="courses-list" class="flex flex-wrap gap-2 mt-3">
+                        <!-- Course badges injected via JS -->
+                    </div>
+                </div>
+                <div class="shrink-0">
+                    <button onclick="switchTab('add-student')" class="w-full md:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Enroll New Student
+                    </button>
+                </div>
+            </div>
+
+            <!-- Class Results / Leaderboard Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Class Results & Leaderboard</h2>
+                        <p class="text-sm text-slate-500">Complete ranking with subject-wise mark breakdowns</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="sort-select" class="text-xs font-semibold text-slate-500">Sort By:</label>
+                        <select id="sort-select" onchange="renderDashboard()" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="marks-desc">Total Marks (High → Low)</option>
+                            <option value="marks-asc">Total Marks (Low → High)</option>
+                            <option value="name-asc">Student Name (A → Z)</option>
+                            <option value="roll-asc">Roll Number (Asc)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-6 w-16">Rank</th>
+                                <th class="py-3.5 px-6">Student Name</th>
+                                <th class="py-3.5 px-6">Roll No</th>
+                                <th class="py-3.5 px-6">Course & Sem</th>
+                                <th class="py-3.5 px-6">Subject Marks</th>
+                                <th class="py-3.5 px-6 text-right">Total Marks</th>
+                                <th class="py-3.5 px-6 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Table rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State for Dashboard -->
+                <div id="dashboard-empty" class="hidden py-16 px-4 text-center">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">Backend Data is Empty</h3>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">There are currently no student records in the system. Add a student manually or restore demo data.</p>
+                    <div class="mt-6 flex justify-center gap-3">
+                        <button onclick="switchTab('add-student')" class="px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-700 transition">
+                            Add First Student
+                        </button>
+                        <button onclick="resetSampleData()" class="px-4 py-2 bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-200 transition">
+                            Load Sample Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: STUDENT RECORDS, SEARCH & REPORT CARD VIEW         -->
+        <!-- ========================================================= -->
+        <section id="view-directory" class="hidden space-y-6">
+            <!-- Search & Course Filter Bar -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-4">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" oninput="renderDirectory()" placeholder="Search by student name, roll number, or course..." class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                </div>
+                <div class="flex items-center gap-3">
+                    <select id="course-filter" onchange="renderDirectory()" class="w-full md:w-52 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="ALL">All Courses</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Two-Column Master-Detail Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Left Column: Student List -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <h3 class="text-sm font-bold text-slate-800">Enrolled Students (<span id="filtered-count">0</span>)</h3>
+                        <span class="text-xs text-slate-500">Select to inspect</span>
+                    </div>
+                    <div id="student-cards-list" class="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+                        <!-- Student list items injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Right Column: Detailed Report Card & Edit Controls -->
+                <div class="lg:col-span-7">
+                    <div id="report-card-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+                        <!-- Report card details injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: ADD NEW STUDENT FORM (class_data / add_student)    -->
+        <!-- ========================================================= -->
+        <section id="view-add-student" class="hidden max-w-3xl mx-auto">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold">Enroll New Student</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Enter student metadata and subject marks</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-brand-400">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                </div>
+
+                <form id="add-student-form" onsubmit="handleAddStudentSubmit(event)" class="p-6 sm:p-8 space-y-6">
+                    <!-- Student Basic Details -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Student Full Name *</label>
+                            <input type="text" id="input-name" required placeholder="e.g. RAHUL SHARMA" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                            <p class="text-[11px] text-slate-400 mt-1">Automatically formatted to uppercase & trimmed</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Roll Number *</label>
+                            <input type="number" id="input-roll" required min="1" placeholder="e.g. 101" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Semester *</label>
+                            <input type="number" id="input-sem" required min="1" max="12" placeholder="e.g. 3" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Course / Program *</label>
+                            <input type="text" id="input-course" required placeholder="e.g. B.TECH CSE" list="course-suggestions" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                            <datalist id="course-suggestions">
+                                <option value="B.TECH CSE">
+                                <option value="BCA">
+                                <option value="B.SC DATA SCIENCE">
+                                <option value="MCA">
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- Dynamic Subjects & Marks Section -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">Subjects & Marks</h3>
+                                <p class="text-xs text-slate-500">Add all enrolled subjects and numeric scores</p>
+                            </div>
+                            <button type="button" onclick="addSubjectInputRow()" class="px-3.5 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Add Subject
+                            </button>
+                        </div>
+
+                        <div id="dynamic-subjects-container" class="space-y-3">
+                            <!-- Subject rows added dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Form Submit Buttons -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                        <button type="button" onclick="resetAddStudentForm()" class="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                            Reset Form
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-check"></i> Save Student Record
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: ADD / UPDATE SUBJECT MARKS (add_subject)           -->
+    <!-- ========================================================= -->
+    <div id="subject-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="modal-subject-title" class="font-bold text-slate-900">Add / Update Subject Marks</h3>
+                <button onclick="closeSubjectModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSubjectModalSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="modal-student-name">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Student</label>
+                    <input type="text" id="modal-student-display" disabled class="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Subject Name *</label>
+                    <input type="text" id="modal-subject-name" required placeholder="e.g. PYTHON PROGRAMMING" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Marks Obtained *</label>
+                    <input type="number" id="modal-subject-marks" required min="0" max="1000" step="any" placeholder="e.g. 92" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeSubjectModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm">Save Marks</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: CUSTOM CONFIRMATION DIALOG (Replaces confirm())    -->
+    <!-- ========================================================= -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+            <p id="confirm-message" class="text-sm text-slate-500 mt-2">Are you sure you want to proceed?</p>
+            <div class="mt-6 flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition">
+                    Cancel
+                </button>
+                <button id="confirm-proceed-btn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Teacher Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-900">Teacher Login</h3>
+            </div>
+            <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Username *</label>
+                    <input type="text" id="login-username" required placeholder="e.g. teacher01" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password *</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="closeLoginModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: INSTITUTE LOGIN                                    -->
+    <!-- ========================================================= -->
+    <div id="teacher-login-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold text-slate-900">Institute Login</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Sign in to manage student records</p>
+                </div>
+                <button type="button" onclick="closeTeacherLoginModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Close institute login">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="teacher-login-form" onsubmit="handleTeacherLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="institute-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">School / Institute Name *</label>
+                    <input type="text" id="institute-name" required autocomplete="organization" placeholder="Enter school or institute name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label for="teacher-id" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Institute ID *</label>
+                    <input type="text" id="teacher-id" required autocomplete="username" placeholder="Enter your institute ID" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label for="teacher-password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Password *</label>
+                    <input type="password" id="teacher-password" required autocomplete="current-password" placeholder="Enter your password" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <p id="teacher-login-error" class="hidden text-sm font-medium text-rose-600"></p>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeTeacherLoginModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i> Login
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC (JavaScript Port of Python Script)      -->
+    <!-- ========================================================= -->
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'academic_hub_student_data_v1';
+
+        // Default Pre-loaded Sample Data matching the exact Python dictionary schema:
+        // data[NAME] = { "roll no": int, "semester": int, "course": str, "marks": { SUBJECT: num } }
+        const DEFAULT_SAMPLE_DATA = {
+            "AARAV PATEL": {
+                "roll no": 101,
+                "semester": 4,
+                "course": "B.TECH CSE",
+                "marks": {
+                    "PYTHON": 94,
+                    "DATA STRUCTURES": 89,
+                    "OPERATING SYSTEMS": 91,
+                    "MATHEMATICS": 88
+                }
+            },
+            "PRIYA NAIR": {
+                "roll no": 102,
+                "semester": 4,
+                "course": "B.TECH CSE",
+                "marks": {
+                    "PYTHON": 98,
+                    "DATA STRUCTURES": 95,
+                    "OPERATING SYSTEMS": 92,
+                    "MATHEMATICS": 96
+                }
+            },
+            "ROHAN VERMA": {
+                "roll no": 205,
+                "semester": 2,
+                "course": "BCA",
+                "marks": {
+                    "PYTHON": 78,
+                    "WEB DEVELOPMENT": 84,
+                    "DATABASE SYSTEMS": 75
+                }
+            },
+            "ANANYA REDDY": {
+                "roll no": 304,
+                "semester": 6,
+                "course": "B.SC DATA SCIENCE",
+                "marks": {
+                    "MACHINE LEARNING": 91,
+                    "STATISTICS": 87,
+                    "PYTHON": 93,
+                    "BIG DATA": 85
+                }
+            }
+        };
+
+        // Global State
+        let studentData = {};
+        let selectedStudentName = null;
+        let pendingConfirmCallback = null;
+        let isTeacherLoggedIn = false;
+
+        // ---------------------------------------------------------
+        // 1. INITIALIZATION & PERSISTENCE
+        // ---------------------------------------------------------
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    studentData = JSON.parse(saved);
+                } catch (e) {
+                    studentData = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_DATA));
+                }
+            } else {
+                studentData = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_DATA));
+                saveData();
+            }
+
+            // Select first student by default for Directory view
+            const names = Object.keys(studentData);
+            if (names.length > 0) {
+                selectedStudentName = names[0];
+            }
+
+            // Initialize 3 blank subject rows in Add Student form
+            resetAddStudentForm();
+
+            // Render active views
+            refreshAllViews();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(studentData));
+        }
+
+        function resetSampleData() {
+            studentData = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_DATA));
+            saveData();
+            const names = Object.keys(studentData);
+            selectedStudentName = names.length > 0 ? names[0] : null;
+            refreshAllViews();
+            showToast('Demo data restored successfully.', 'success');
+        }
+
+        function openClearConfirmModal() {
+            if (Object.keys(studentData).length === 0) {
+                showToast('Backend data is already empty.', 'info');
+                return;
+            }
+            openConfirmModal(
+                'Clear All Records?',
+                'This will permanently remove all students and marks from storage.',
+                () => {
+                    studentData = {};
+                    selectedStudentName = null;
+                    saveData();
+                    refreshAllViews();
+                    showToast('All student records cleared.', 'warning');
+                }
+            );
+        }
+
+        function openLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('login-username').focus(), 50);
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
+        }
+
+        // ---------------------------------------------------------
+        // TEACHER LOGIN
+        // ---------------------------------------------------------
+        function openTeacherLoginModal() {
+            const modal = document.getElementById('teacher-login-modal');
+            modal.classList.remove('hidden');
+            document.getElementById('teacher-login-error').classList.add('hidden');
+            document.getElementById('teacher-id').focus();
+        }
+
+        function closeTeacherLoginModal() {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+            document.getElementById('teacher-login-error').classList.add('hidden');
+            document.getElementById('teacher-login-form')?.reset();
+        }
+
+        function handleTeacherLogin(event) {
+            event.preventDefault();
+
+            const instituteName = document.getElementById('institute-name').value.trim();
+            const instituteId = document.getElementById('teacher-id').value.trim();
+            const password = document.getElementById('teacher-password').value;
+
+            if (!instituteName || !instituteId || !password) {
+                const error = document.getElementById('teacher-login-error');
+                error.textContent = 'Please enter the institute name, institute ID, and password.';
+                error.classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('institute-name-display').textContent = 'Student Record & Analytics Portal';
+            document.getElementById('institute-header-name-text').textContent = instituteName;
+            document.getElementById('institute-header-name').classList.remove('hidden');
+
+            const loginButton = document.getElementById('institute-login-btn');
+            const logoutButton = document.getElementById('institute-logout-btn');
+            loginButton.classList.add('hidden');
+            logoutButton.classList.remove('hidden');
+
+            closeTeacherLoginModal();
+            showToast(`Welcome to ${instituteName}. Institute login successful.`, 'success');
+        }
+
+        function logoutInstitute() {
+            document.getElementById('institute-name-display').textContent = 'Student Record & Analytics Portal';
+            document.getElementById('institute-header-name-text').textContent = 'Institute';
+            document.getElementById('institute-login-btn').classList.remove('hidden');
+            document.getElementById('institute-logout-btn').classList.add('hidden');
+            showToast('Institute logged out successfully.', 'info');
+        }
+
+        // ---------------------------------------------------------
+        // 2. PYTHON SCRIPT HELPER EQUIVALENTS
+        // ---------------------------------------------------------
+        function getStudentTotalMarks(name) {
+            if (!studentData[name] || !studentData[name].marks) return 0;
+            return Object.values(studentData[name].marks).reduce((sum, val) => {
+                const num = Number(val);
+                return !isNaN(num) ? sum + num : sum;
+            }, 0);
+        }
+
+        // Equivalent to courses(data)
+        function getUniqueCourses() {
+            const courseSet = new Set();
+            Object.values(studentData).forEach(student => {
+                if (student.course) courseSet.add(student.course);
+            });
+            return Array.from(courseSet).sort();
+        }
+
+        // Equivalent to top(data)
+        function getTopStudent() {
+            const names = Object.keys(studentData);
+            if (names.length === 0) return null;
+            return names.reduce((topName, currentName) => {
+                return getStudentTotalMarks(currentName) > getStudentTotalMarks(topName)
+                    ? currentName
+                    : topName;
+            }, names[0]);
+        }
+
+        // Equivalent to static(data)
+        function getClassStatistics() {
+            const names = Object.keys(studentData);
+            const count = names.length;
+            if (count === 0) {
+                return { count: 0, topStudent: null, topScore: 0, highest: 0, lowest: 0, average: 0 };
+            }
+
+            const totals = names.map(name => getStudentTotalMarks(name));
+            const topStudent = getTopStudent();
+            const highest = Math.max(...totals);
+            const lowest = Math.min(...totals);
+            const sum = totals.reduce((a, b) => a + b, 0);
+            const average = sum / count;
+
+            return {
+                count,
+                topStudent,
+                topScore: getStudentTotalMarks(topStudent),
+                highest,
+                lowest,
+                average
+            };
+        }
+
+        // ---------------------------------------------------------
+        // 3. NAVIGATION & VIEW REFRESH
+        // ---------------------------------------------------------
+        function switchTab(tabId) {
+            const tabs = ['dashboard', 'directory', 'add-student'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const desktopBtn = document.getElementById(`nav-${t}`);
+                const mobileBtn = document.getElementById(`mob-nav-${t}`);
+
+                if (t === tabId) {
+                    viewEl.classList.remove('hidden');
+                    if (desktopBtn) {
+                        desktopBtn.classList.add('bg-white', 'text-brand-600', 'shadow-sm');
+                        desktopBtn.classList.remove('text-slate-600');
+                    }
+                    if (mobileBtn) {
+                        mobileBtn.classList.add('bg-brand-50', 'text-brand-600');
+                        mobileBtn.classList.remove('text-slate-600');
+                    }
+                } else {
+                    viewEl.classList.add('hidden');
+                    if (desktopBtn) {
+                        desktopBtn.classList.remove('bg-white', 'text-brand-600', 'shadow-sm');
+                        desktopBtn.classList.add('text-slate-600');
+                    }
+                    if (mobileBtn) {
+                        mobileBtn.classList.remove('bg-brand-50', 'text-brand-600');
+                        mobileBtn.classList.add('text-slate-600');
+                    }
+                }
+            });
+
+            if (tabId === 'dashboard') renderDashboard();
+            if (tabId === 'directory') renderDirectory();
+        }
+
+        function refreshAllViews() {
+            populateCourseFilterDropdown();
+            renderDashboard();
+            renderDirectory();
+        }
+
+        // ---------------------------------------------------------
+        // 4. DASHBOARD & LEADERBOARD RENDERING
+        // ---------------------------------------------------------
+        function renderDashboard() {
+            const stats = getClassStatistics();
+            const courses = getUniqueCourses();
+
+            // Update stat cards
+            document.getElementById('stat-total-students').textContent = stats.count;
+            document.getElementById('stat-top-student').textContent = stats.topStudent || '—';
+            document.getElementById('stat-top-student').title = stats.topStudent || 'No data';
+            document.getElementById('stat-top-score').textContent = stats.topStudent ? `${stats.topScore} Total Marks` : '0 Total Marks';
+            document.getElementById('stat-highest').textContent = stats.highest;
+            document.getElementById('stat-lowest').textContent = stats.lowest;
+            document.getElementById('stat-average').textContent = stats.average.toFixed(1);
+
+            // Render Offered Courses badges
+            document.getElementById('courses-count').textContent = courses.length;
+            const coursesListEl = document.getElementById('courses-list');
+            if (courses.length === 0) {
+                coursesListEl.innerHTML = `<span class="text-xs text-slate-400 italic">No courses registered yet</span>`;
+            } else {
+                coursesListEl.innerHTML = courses.map(course => `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100">
+                        <i class="fa-solid fa-graduation-cap text-[10px]"></i> ${escapeHTML(course)}
+                    </span>
+                `).join('');
+            }
+
+            // Prepare Leaderboard rows
+            const tbody = document.getElementById('leaderboard-tbody');
+            const emptyState = document.getElementById('dashboard-empty');
+            const names = Object.keys(studentData);
+
+            if (names.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // Compute true rank by total marks descending first
+            const rankedList = names.map(name => ({
+                name,
+                roll: studentData[name]["roll no"],
+                semester: studentData[name]["semester"],
+                course: studentData[name]["course"],
+                marks: studentData[name]["marks"],
+                total: getStudentTotalMarks(name)
+            })).sort((a, b) => b.total - a.total);
+
+            // Assign dense/competition rank
+            rankedList.forEach((item, idx) => {
+                item.rank = idx + 1;
+            });
+
+            // Apply user selected sort order
+            const sortBy = document.getElementById('sort-select').value;
+            const displayList = [...rankedList].sort((a, b) => {
+                if (sortBy === 'marks-desc') return b.total - a.total;
+                if (sortBy === 'marks-asc') return a.total - b.total;
+                if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
+                if (sortBy === 'roll-asc') return a.roll - b.roll;
+                return 0;
+            });
+
+            tbody.innerHTML = displayList.map(student => {
+                // Medal styling for Top 3
+                let rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-xs">${student.rank}</span>`;
+                if (student.rank === 1) {
+                    rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 text-amber-700 font-bold text-xs shadow-sm" title="1st Rank"><i class="fa-solid fa-crown"></i></span>`;
+                } else if (student.rank === 2) {
+                    rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 text-slate-700 font-bold text-xs">2</span>`;
+                } else if (student.rank === 3) {
+                    rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 text-orange-700 font-bold text-xs">3</span>`;
+                }
+
+                // Subject pills
+                const subjectEntries = Object.entries(student.marks || {});
+                const subjectPills = subjectEntries.length > 0
+                    ? subjectEntries.map(([sub, score]) => `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200/60">
+                            <span class="text-slate-500">${escapeHTML(sub)}:</span>
+                            <span class="font-bold text-slate-900">${score}</span>
+                        </span>
+                    `).join('')
+                    : `<span class="text-xs text-slate-400 italic">No subjects</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors group">
+                        <td class="py-4 px-6">${rankBadge}</td>
+                        <td class="py-4 px-6">
+                            <button onclick="inspectStudent('${escapeJS(student.name)}')" class="font-bold text-slate-900 hover:text-brand-600 text-left transition">
+                                ${escapeHTML(student.name)}
+                            </button>
+                        </td>
+                        <td class="py-4 px-6 font-mono text-xs font-semibold text-slate-600">#${student.roll}</td>
+                        <td class="py-4 px-6">
+                            <div class="text-xs font-bold text-slate-800">${escapeHTML(student.course)}</div>
+                            <div class="text-[11px] text-slate-500">Semester ${student.semester}</div>
+                        </td>
+                        <td class="py-4 px-6">
+                            <div class="flex flex-wrap gap-1.5 max-w-md">
+                                ${subjectPills}
+                            </div>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="inline-block px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-bold text-sm">
+                                ${student.total}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="inspectStudent('${escapeJS(student.name)}')" title="View & Edit Report Card" class="p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="confirmDeleteStudent('${escapeJS(student.name)}')" title="Remove Student" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ---------------------------------------------------------
+        // 5. DIRECTORY, SEARCH & DETAILED REPORT CARD
+        // ---------------------------------------------------------
+        function populateCourseFilterDropdown() {
+            const select = document.getElementById('course-filter');
+            const currentVal = select.value;
+            const courses = getUniqueCourses();
+
+            select.innerHTML = `<option value="ALL">All Courses (${courses.length})</option>` +
+                courses.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+
+            if (courses.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function inspectStudent(name) {
+            selectedStudentName = name;
+            switchTab('directory');
+        }
+
+        function renderDirectory() {
+            const query = document.getElementById('search-input').value.trim().toUpperCase();
+            const courseFilter = document.getElementById('course-filter').value;
+            const allNames = Object.keys(studentData).sort();
+
+            const filteredNames = allNames.filter(name => {
+                const record = studentData[name];
+                const matchesCourse = courseFilter === 'ALL' || record.course === courseFilter;
+                const matchesQuery = !query ||
+                    name.includes(query) ||
+                    String(record["roll no"]).includes(query) ||
+                    record.course.includes(query);
+                return matchesCourse && matchesQuery;
+            });
+
+            document.getElementById('filtered-count').textContent = filteredNames.length;
+
+            // Ensure selectedStudentName is valid
+            if (filteredNames.length > 0 && (!selectedStudentName || !filteredNames.includes(selectedStudentName))) {
+                selectedStudentName = filteredNames[0];
+            } else if (filteredNames.length === 0) {
+                selectedStudentName = null;
+            }
+
+            // Render Left List
+            const listContainer = document.getElementById('student-cards-list');
+            if (filteredNames.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="py-4">
+                        <p class="text-sm font-semibold text-slate-600">Sorry, Data Not Found!</p>
+                        <p class="text-xs text-slate-400 mt-1">Try adjusting your search query or filter.</p>
+                    </div>
+                `;
+            } else {
+                listContainer.innerHTML = filteredNames.map(name => {
+                    const rec = studentData[name];
+                    const total = getStudentTotalMarks(name);
+                    const isSelected = name === selectedStudentName;
+
+                    return `
+                        <button onclick="selectStudentInDirectory('${escapeJS(name)}')" class="w-full text-left px-5 py-4 transition-all flex items-center justify-between gap-3 ${isSelected ? 'bg-brand-50/80 border-l-4 border-brand-600' : 'hover:bg-slate-50 border-l-4 border-transparent'}">
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm ${isSelected ? 'text-brand-900' : 'text-slate-900'} truncate">${escapeHTML(name)}</div>
+                                <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                                    <span class="font-mono font-semibold">Roll #${rec["roll no"]}</span>
+                                    <span>•</span>
+                                    <span class="truncate">${escapeHTML(rec.course)} (Sem ${rec.semester})</span>
+                                </div>
+                            </div>
+                            <div class="shrink-0 text-right">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                                    ${total} pts
+                                </span>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // Render Right Report Card
+            renderReportCard();
+        }
+
+        function selectStudentInDirectory(name) {
+            selectedStudentName = name;
+            renderDirectory();
+        }
+
+        function renderReportCard() {
+            const container = document.getElementById('report-card-container');
+
+            if (!selectedStudentName || !studentData[selectedStudentName]) {
+                container.innerHTML = `
+                    <div class="py-16 text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+                            <i class="fa-solid fa-id-card"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800">No Student Selected</h3>
+                        <p class="text-xs text-slate-500 mt-1">Select a student from the directory list or enroll a new student.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const student = studentData[selectedStudentName];
+            const marksEntries = Object.entries(student.marks || {});
+            const totalMarks = getStudentTotalMarks(selectedStudentName);
+            const avgPerSubject = marksEntries.length > 0 ? (totalMarks / marksEntries.length).toFixed(1) : '0.0';
+
+            const subjectsHTML = marksEntries.length > 0
+                ? marksEntries.map(([subject, score]) => `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-slate-300 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-brand-600 flex items-center justify-center text-xs font-bold">
+                                <i class="fa-solid fa-book"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold text-slate-800">${escapeHTML(subject)}</div>
+                                <div class="text-[11px] text-slate-400">Subject Assessment</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-base font-extrabold text-slate-900 px-3 py-1 bg-white rounded-lg border border-slate-200">
+                                ${score}
+                            </span>
+                            <button onclick="openSubjectModal('${escapeJS(selectedStudentName)}', '${escapeJS(subject)}', ${score})" title="Edit Marks" class="p-2 text-slate-500 hover:text-brand-600 hover:bg-white rounded-lg transition">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button onclick="confirmDeleteSubject('${escapeJS(selectedStudentName)}', '${escapeJS(subject)}')" title="Remove Subject" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-white rounded-lg transition">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('')
+                : `<div class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 text-xs text-slate-500">
+                    No subjects recorded for this student yet. Click "Add Subject" above to enter marks.
+                   </div>`;
+
+            container.innerHTML = `
+                <!-- Report Card Header -->
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-100">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-brand-600/20 shrink-0">
+                            ${escapeHTML(selectedStudentName.charAt(0))}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-xl font-extrabold text-slate-900">${escapeHTML(selectedStudentName)}</h2>
+                                <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-bold">
+                                    ROLL #${student["roll no"]}
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-1 font-medium">
+                                ${escapeHTML(student.course)} &bull; Semester ${student.semester}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="confirmDeleteStudent('${escapeJS(selectedStudentName)}')" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl transition flex items-center gap-1.5 self-start">
+                        <i class="fa-solid fa-user-xmark"></i> Remove Student
+                    </button>
+                </div>
+
+                <!-- Report Card Quick Totals -->
+                <div class="grid grid-cols-3 gap-3 my-6">
+                    <div class="p-3.5 rounded-xl bg-brand-50/70 border border-brand-100">
+                        <div class="text-[11px] font-bold uppercase text-brand-600">Total Marks</div>
+                        <div class="text-xl font-extrabold text-brand-900 mt-0.5">${totalMarks}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="text-[11px] font-bold uppercase text-slate-500">Subjects</div>
+                        <div class="text-xl font-extrabold text-slate-900 mt-0.5">${marksEntries.length}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                        <div class="text-[11px] font-bold uppercase text-emerald-600">Subject Avg</div>
+                        <div class="text-xl font-extrabold text-emerald-900 mt-0.5">${avgPerSubject}</div>
+                    </div>
+                </div>
+
+                <!-- Subject Breakdown & Add Subject Action -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Subject-Wise Result</h3>
+                        <button onclick="openSubjectModal('${escapeJS(selectedStudentName)}')" class="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Add / Update Subject
+                        </button>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${subjectsHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ---------------------------------------------------------
+        // 6. ADD STUDENT FORM LOGIC (class_data / add_student)
+        // ---------------------------------------------------------
+        function addSubjectInputRow(defaultSub = '', defaultMarks = '') {
+            const container = document.getElementById('dynamic-subjects-container');
+            const rowId = 'sub-row-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+
+            const row = document.createElement('div');
+            row.id = rowId;
+            row.className = 'flex items-center gap-3';
+            row.innerHTML = `
+                <div class="flex-1">
+                    <input type="text" name="subjectName[]" required placeholder="Subject Name (e.g. PHYSICS)" value="${escapeHTML(defaultSub)}" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                </div>
+                <div class="w-32">
+                    <input type="number" name="subjectMarks[]" required min="0" max="1000" step="any" placeholder="Marks" value="${defaultMarks}" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                </div>
+                <button type="button" onclick="removeSubjectInputRow('${rowId}')" title="Remove row" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                    <i class="fa-solid fa-trash-can text-sm"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeSubjectInputRow(rowId) {
+            const container = document.getElementById('dynamic-subjects-container');
+            if (container.children.length <= 1) {
+                showToast('At least one subject is required.', 'warning');
+                return;
+            }
+            const row = document.getElementById(rowId);
+            if (row) row.remove();
+        }
+
+        function resetAddStudentForm() {
+            document.getElementById('add-student-form').reset();
+            const container = document.getElementById('dynamic-subjects-container');
+            container.innerHTML = '';
+            addSubjectInputRow('PYTHON', '');
+            addSubjectInputRow('MATHEMATICS', '');
+        }
+
+        function handleAddStudentSubmit(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('input-name').value.toUpperCase().trim();
+            const rollNo = parseInt(document.getElementById('input-roll').value, 10);
+            const semester = parseInt(document.getElementById('input-sem').value, 10);
+            const course = document.getElementById('input-course').value.toUpperCase().trim();
+
+            if (!name || isNaN(rollNo) || isNaN(semester) || !course) {
+                showToast('Please fill in all required student details.', 'error');
+                return;
+            }
+
+            const subInputs = document.querySelectorAll('input[name="subjectName[]"]');
+            const markInputs = document.querySelectorAll('input[name="subjectMarks[]"]');
+            const marksMap = {};
+
+            for (let i = 0; i < subInputs.length; i++) {
+                const subName = subInputs[i].value.toUpperCase().trim();
+                const markVal = parseFloat(markInputs[i].value);
+                if (subName && !isNaN(markVal)) {
+                    marksMap[subName] = markVal;
+                }
+            }
+
+            if (Object.keys(marksMap).length === 0) {
+                showToast('Please enter at least one valid subject and mark.', 'error');
+                return;
+            }
+
+            const isUpdate = Boolean(studentData[name]);
+            studentData[name] = {
+                "roll no": rollNo,
+                "semester": semester,
+                "course": course,
+                "marks": marksMap
+            };
+
+            saveData();
+            selectedStudentName = name;
+            resetAddStudentForm();
+            refreshAllViews();
+            switchTab('dashboard');
+            showToast(isUpdate ? `Updated record for ${name}.` : `Student ${name} enrolled successfully!`, 'success');
+        }
+
+        // ---------------------------------------------------------
+        // 7. EDIT / DELETE ACTIONS (add_subject, del_subject, del_student)
+        // ---------------------------------------------------------
+        function openSubjectModal(studentName, existingSubject = '', existingMarks = '') {
+            document.getElementById('modal-student-name').value = studentName;
+            document.getElementById('modal-student-display').value = studentName;
+
+            const subInput = document.getElementById('modal-subject-name');
+            const marksInput = document.getElementById('modal-subject-marks');
+            const titleEl = document.getElementById('modal-subject-title');
+
+            if (existingSubject) {
+                titleEl.textContent = 'Update Subject Marks';
+                subInput.value = existingSubject;
+                marksInput.value = existingMarks;
+            } else {
+                titleEl.textContent = 'Add New Subject Marks';
+                subInput.value = '';
+                marksInput.value = '';
+            }
+
+            document.getElementById('subject-modal').classList.remove('hidden');
+            setTimeout(() => (existingSubject ? marksInput : subInput).focus(), 50);
+        }
+
+        function closeSubjectModal() {
+            document.getElementById('subject-modal').classList.add('hidden');
+        }
+
+        function handleSubjectModalSubmit(event) {
+            event.preventDefault();
+            const studentName = document.getElementById('modal-student-name').value;
+            const subject = document.getElementById('modal-subject-name').value.toUpperCase().trim();
+            const marks = parseFloat(document.getElementById('modal-subject-marks').value);
+
+            if (!studentData[studentName]) {
+                showToast('Student not found!', 'error');
+                closeSubjectModal();
+                return;
+            }
+
+            if (!subject || isNaN(marks)) {
+                showToast('Enter a valid subject name and numeric marks.', 'error');
+                return;
+            }
+
+            studentData[studentName].marks[subject] = marks;
+            saveData();
+            closeSubjectModal();
+            refreshAllViews();
+            showToast(`Saved ${subject}: ${marks} for ${studentName}.`, 'success');
+        }
+
+        function confirmDeleteSubject(studentName, subject) {
+            openConfirmModal(
+                'Remove Subject?',
+                `Delete "${subject}" from ${studentName}'s record?`,
+                () => {
+                    if (studentData[studentName] && studentData[studentName].marks[subject] !== undefined) {
+                        delete studentData[studentName].marks[subject];
+                        saveData();
+                        refreshAllViews();
+                        showToast(`Removed subject ${subject}.`, 'info');
+                    }
+                }
+            );
+        }
+
+        function confirmDeleteStudent(studentName) {
+            openConfirmModal(
+                'Delete Student Record?',
+                `Are you sure you want to remove ${studentName} from the class database?`,
+                () => {
+                    if (studentData[studentName]) {
+                        delete studentData[studentName];
+                        if (selectedStudentName === studentName) {
+                            const remaining = Object.keys(studentData);
+                            selectedStudentName = remaining.length > 0 ? remaining[0] : null;
+                        }
+                        saveData();
+                        refreshAllViews();
+                        showToast(`Removed student ${studentName}.`, 'info');
+                    }
+                }
+            );
+        }
+
+        // ---------------------------------------------------------
+        // 8. CUSTOM CONFIRMATION & TOAST NOTIFICATIONS
+        // ---------------------------------------------------------
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+
+            const proceedBtn = document.getElementById('confirm-proceed-btn');
+            proceedBtn.onclick = () => {
+                if (pendingConfirmCallback) pendingConfirmCallback();
+                closeConfirmModal();
+            };
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 text-white border-emerald-500/40',
+                error: 'bg-rose-600 text-white border-rose-400',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            const icons = {
+                success: '<i class="fa-solid fa-circle-check text-emerald-400"></i>',
+                error: '<i class="fa-solid fa-circle-exclamation text-white"></i>',
+                warning: '<i class="fa-solid fa-triangle-exclamation text-white"></i>',
+                info: '<i class="fa-solid fa-circle-info text-brand-400"></i>'
+            };
+
+            toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <span class="text-base">${icons[type] || icons.info}</span>
+                <span class="flex-1">${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        // Security helpers for safe rendering
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJS(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // Teacher login handler
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            if (username === 'teacher' && password === 'password123') {
+                isTeacherLoggedIn = true;
+                closeLoginModal();
+                showToast('Login successful! Welcome, Teacher.', 'success');
+                // Optionally, you can redirect to a different dashboard view for teachers
+            } else {
+                showToast('Invalid username or password. Please try again.', 'error');
+            }
+        }
+
+        // Boot application
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
